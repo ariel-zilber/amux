@@ -14,7 +14,7 @@
 ### Via Tmux Plugin Manager (TPM)
 Add this line to your `.tmux.conf`:
 ```tmux
-set -g @plugin 'your-username/amux'
+set -g @plugin 'ariel-zilber/amux'
 ```
 Then press `prefix + I` to install.
 
