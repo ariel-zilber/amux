@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# OS/editor noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+
+# amux local runtime state. Keep .amux/config.* commit-able for examples.
+.amux/*.log
+.amux/audit.log
+.amux/state.json
+.amux/metadata.json
+.amux/sessions.json
+
+# Local agent state and generated worktrees
+.claude/
+.codex/
+.gemini/
+.devin/

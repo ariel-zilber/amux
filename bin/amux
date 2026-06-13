@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+AMUX_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
+
+_inside_tmux() { [ -n "${TMUX:-}" ]; }
+_tmux_running() { tmux info &>/dev/null 2>&1; }
+
+_session_exists() {
+    local session_name="$1"
+    tmux list-sessions -F "#{session_name}" 2>/dev/null | grep -Fx -- "$session_name" >/dev/null
+}
+
+_bootstrap_session_name() {
+    local base name
+    base="${AMUX_BOOTSTRAP_SESSION:-$(basename "${PWD:-}")}"
+    [ -n "$base" ] || base="amux"
+    name="$(printf '%s' "$base" | tr -c '[:alnum:]_.-' '_')"
+    [ -n "$name" ] || name="amux"
+    printf '%s\n' "$name"
+}
+
+_new_bootstrap_session() {
+    local cols lines
+    local session_name
+    session_name="${1:-$(_bootstrap_session_name)}"
+    cols="$(tput cols 2>/dev/null || true)"
+    lines="$(tput lines 2>/dev/null || true)"
+    if [[ "$cols" =~ ^[0-9]+$ && "$lines" =~ ^[0-9]+$ && "$cols" -gt 0 && "$lines" -gt 0 ]]; then
+        tmux new-session -d -s "$session_name" -x "$cols" -y "$lines"
+    else
+        tmux new-session -d -s "$session_name"
+    fi
+    tmux set-option -q -t "$session_name" @amux_internal 1
+}
+
+main() {
+    local session_name
+
+    if [ "${1:-}" = "doctor" ]; then
+        shift
+        exec python3 "$AMUX_DIR/scripts/tui/diagnostics.py" "$AMUX_DIR" "$@"
+    fi
+
+    if _inside_tmux; then
+        # Already inside a tmux session — just (re)attach the sidebar
+        bash "$AMUX_DIR/scripts/ensure_sidebar.sh"
+        return
+    fi
+
+    session_name="$(_bootstrap_session_name)"
+
+    if ! _tmux_running; then
+        # No tmux server running — create one for the current project.
+        _new_bootstrap_session "$session_name"
+    elif ! _session_exists "$session_name"; then
+        _new_bootstrap_session "$session_name"
+    fi
+    tmux set-option -q -t "$session_name" @amux_internal 1
+
+    # Install global hooks and enable mouse (idempotent — safe to re-run)
+    bash "$AMUX_DIR/amux.tmux"
+
+    # Attach; the client-attached hook fires here and creates the sidebar
+    exec tmux attach-session -t "$session_name"
+}
+
+main "$@"
